@@ -1,112 +1,167 @@
-# Telegram bulk profile check — official API examples | TG Validator
+# Telegram Profile Check API | TG Validator
 
-Username, user ID, first and last name, gender, age band, ethnicity and avatar across a whole list, plus last-seen time, active days and the member flag.
+User ID, username, active days, avatar URL, and age, gender and skin tone estimated from the avatar — across a whole list. This is the official TG Validator example repository for asynchronous bulk file tasks, with runnable clients in seven languages.
 
-This repository covers the **asynchronous, file-based** product `tg_profile_batch`. Submit a file, keep the returned task ID, poll it, then use the result URL after success. It is separate from synchronous `/api/v1/check` and `/api/v1/batch-check` integrations.
-
-- **Product:** https://tgvalidator.com/products/tg_profile_batch
 - **API documentation:** https://tgvalidator.com/api-docs
-- **API base URL:** `https://tgvalidator.com`
-- **Authentication:** `X-API-Key`
+- **API base URL:** `https://api.tgvalidator.com`
+- **Authentication:** `X-API-Key` header
 - **Get an API key:** https://tgvalidator.com/register?utm_source=github&utm_medium=referral&utm_campaign=tgvalidator_telegram-bulk-profile-api
+- **Pricing:** https://tgvalidator.com/pricing
 
-## Typical uses
-- Audience segmentation
-- Targeted list splits
-- Avatar asset collection
-- First-pass account authenticity
+## Products in this repository
 
-## Submit an authorized list
+| Product | Code | How it runs | Input | Product page |
+|---|---|---|---|---|
+| Telegram Bulk Profile Check | `tg_profile_batch` | Bulk file task | phone number (E.164) | https://tgvalidator.com/products/tg_profile_batch |
 
-Upload a `.txt` or one-column `.csv` file with **1,000–500,000 valid phone entries**. Use a single-country list of international numbers with an explicit country code. `country` selects that country; it does not add missing country codes. Invalid, missing-country-code, other-country and duplicate lines are counted separately during preprocessing.
+## Telegram Bulk Profile Check (`tg_profile_batch`)
 
-Send `service_type` and, for phone products, `country` **before `file`** in the multipart body. The request field is `service_type`; the response still calls the selected product `data.product`.
+User ID, username, active days, avatar URL, and age, gender and skin tone estimated from the avatar — across a whole list.
 
-```bash
-curl -X POST 'https://tgvalidator.com/api/v1/bulk-tasks' \
-  -H 'X-API-Key: YOUR_API_KEY' \
-  -F 'service_type=tg_profile_batch' \
-  -F 'country=US' \
-  -F 'file=@numbers.txt'
-```
-
-For a retry of the same submission, use the same previously chosen `Idempotency-Key` header (up to 128 characters). Do not automatically resubmit after a timeout: the original request may already have created a task.
-
-The included `numbers.txt` is a tiny **format fixture**, not a production-sized list. Supply an authorized file that meets the product minimum; do not pad it with duplicates or invented identifiers. Example clients accept `FILE` to select your file.
-
-## Poll the same task and obtain results
-
-```bash
-curl -fsS 'https://tgvalidator.com/api/v1/bulk-tasks/TASK_ID' \
-  -H 'X-API-Key: YOUR_API_KEY'
-```
-
-Read the `code`, then `data.status`. Poll **no more often than once every 30 seconds**:
-
-- `processing`: keep the task ID and wait. `preparing=true` means input preprocessing is not complete; `total` is preliminary.
-- `success`: final `success_cnt` and `failure_cnt` are available. Use `result_url` to download the result. If the link is temporarily absent, query this task again after 30 seconds; do not submit a replacement task.
-- `failed`: report `reason` / `reason_detail` and stop polling. An HTTP 200 containing `data.status=failed` is a failed task.
-
-The API does not return a progress percentage or pricing/reservation quote. Request fields, response fields, and examples are specified in [openapi.yaml](openapi.yaml).
-
-## Exported result fields
-
-The current brand-side export uses these columns, in this order. Preserve their names when parsing the result; do not substitute upstream CSV headers.
-
-| Column | Example | Meaning |
+| Code | Entries per task | Minimum billable |
 |---|---|---|
-| `identifier` | `12345678900` | Submitted identifier, used to join the result to the input. Phone identifiers include their country code. |
-| `activated` | `true` | The determined positive/negative signal for this product; interpret it in the product context. |
-| `uid` | `1234567890` | Platform user ID when available. |
-| `username` | `alex_kim` | Platform username when available. |
-| `activedays` | `9` | Activity-day signal when available. Telegram privacy may coarsen it to 0, 7, 30 or 1000; it is not an exact login timestamp. |
-| `avatar_url` | `https://cdn.example.com/avatar/example.jpg` | Public avatar URL when available; an empty value does not reveal a private image. |
-| `age` | `31` | Age estimated from the avatar, not a verified personal fact. |
-| `gender` | `male` | Gender presentation estimated from the avatar. |
-| `skin_color` | `white` | Skin-tone estimate derived from the avatar. |
+| `tg_profile_batch` | 1–500,000 | 1,000 |
 
-These are point-in-time product signals. Empty or unknown values are not proof of a negative fact; avatar attributes are image-derived estimates, not verified facts about a person.
+When a task has billable results, at least the minimum billable count is charged (0 = only the billable results). A task with no billable results is refunded in full.
 
-## Limits, billing and errors
+### Submit a task — `POST /api/v1/bulk-tasks`
 
-| Contract | Value |
+```bash
+curl -X POST "https://api.tgvalidator.com/api/v1/bulk-tasks" \
+  -H "X-API-Key: sk_your_api_key" \
+  -F service_type=tg_profile_batch \
+  -F country=US \
+  -F file=@numbers.txt
+```
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "id": "3f9c2a7d8e4b4c1a9f0e6b2d5c8a7e13",
+    "product": "tg_profile_batch",
+    "status": "processing",
+    "country": "US",
+    "submitted_lines": 1015,
+    "total": 1015,
+    "invalid_cnt": 0,
+    "no_code_cnt": 0,
+    "other_country_cnt": 0,
+    "duplicate_cnt": 0,
+    "preparing": true,
+    "created_at": "2026-09-08T09:30:00Z"
+  }
+}
+```
+
+`country` is required and must come **before** `file` in the multipart body. Every number must carry its country code and belong to that country; other rows are left out and not charged.
+
+### Check the task — `GET /api/v1/bulk-tasks/{id}`
+
+```bash
+curl "https://api.tgvalidator.com/api/v1/bulk-tasks/TASK_ID" \
+  -H "X-API-Key: sk_your_api_key"
+```
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "id": "3f9c2a7d8e4b4c1a9f0e6b2d5c8a7e13",
+    "product": "tg_profile_batch",
+    "status": "success",
+    "country": "US",
+    "submitted_lines": 1015,
+    "total": 1000,
+    "invalid_cnt": 3,
+    "no_code_cnt": 0,
+    "other_country_cnt": 0,
+    "duplicate_cnt": 12,
+    "preparing": false,
+    "success_cnt": 990,
+    "failure_cnt": 10,
+    "result_url": "https://…/result.csv",
+    "created_at": "2026-09-08T09:30:00Z"
+  }
+}
+```
+
+`status` is `processing`, `success` or `failed`. Poll no more often than every 30 seconds; when it is `success`, download `result_url`.
+
+**Result columns**
+
+| Column | Example | Description |
+|---|---|---|
+| `identifier` | 12345678900 | The submitted number as plain digits with the country code, no plus sign or spaces (e.g. 12345678900). |
+| `registered` | true | Whether the number is registered on Telegram: true or false. When it is not true, every other column in that row is left empty. |
+| `uid` | 1234567890 | Telegram user ID. |
+| `username` | alex_kim | Username, empty when the account has none. |
+| `activedays` | 9 | Days since the account was last seen, as a whole number — smaller is more recent. When the account hides its exact last-seen time, Telegram only reveals a range, and the value is an approximation: 0 (recently), 7 (within a week), 30 (within a month) or 1000 (a long time ago). |
+| `avatar_url` | https://cdn.example.com/v/example.jpg | Avatar URL, empty when the account has no avatar. |
+| `age` | 31 | Age estimated from the avatar; empty when it cannot be estimated. |
+| `gender` | male | Gender estimated from the avatar: male or female; unknown when it cannot be recognised, empty when there is no avatar. |
+| `skin_color` | white | Skin tone estimated from the avatar, e.g. white, middle_eastern, east_asian; unknown when it cannot be recognised, empty when there is no avatar. |
+
+## Limits, timeouts and errors
+
+- **Bulk files:** `.txt` or `.csv`, one identifier per line, up to 20 MB. An optional `Idempotency-Key` header (up to 128 characters) returns the original task when a submit is replayed.
+- Unused reserved balance is refunded when a task settles.
+- `GET /api/v1/balance` returns the balance in USD micros (`data.balance_micros`, 1,000,000 = USD 1).
+
+| Code | Meaning |
 |---|---|
-| `service_type` | `tg_profile_batch` |
-| Input | `phone` |
-| Valid entries per task | 1,000–500,000 |
-| Country | Required; one country per task |
-| Poll interval | At least 30 seconds |
-| File formats | `.txt`, one-column `.csv` |
+| `40000` | Unsupported service type or conflicting request fields |
+| `40001` | Invalid JSON body |
+| `40002` | Invalid number |
+| `40100` | Missing or invalid API key |
+| `40200` | Insufficient balance |
+| `42200` | The number could not be determined at this time; no data, not charged |
+| `42900` | A usage quota is exhausted, or there are too many unfinished orders |
+| `42901` | All five in-flight slots are busy, or a multi check is already running; not charged, honor `Retry-After` |
+| `50303` | At capacity right now; not charged, retry after `Retry-After` seconds |
+| `50400` | Did not finish within its timeout; not charged |
+| `50300` | Validation service maintenance |
 
-The input amount is reserved on submission. Settlement charges checked entries and returns the remainder; failed tasks are refunded. See [current pricing](https://tgvalidator.com/pricing) rather than assuming a fixed price. `GET /api/v1/balance` returns USD micros in `data.balance_micros`.
+Do not blindly repeat a request after an uncertain client-side timeout; check your balance or task first.
 
-`40000`/`40001` cover invalid requests or inputs; `40100` is an invalid key; `40200` is insufficient balance; `42900`/`42901` are rate/concurrency limits; `50300` is temporary maintenance. Honor `Retry-After`. Do not treat a request error or undetermined item as a determined negative result.
+## Runnable examples in seven languages
 
-## Language examples
+Every client reads the key from `TGVALIDATOR_API_KEY` and supports `MODE` = `bulk`.
 
-Run from the repository root; use the commands and prerequisites in each language README.
-
-| Language | Example | Coverage |
+| Language | Folder | Run |
 |---|---|---|
-| Python | [examples/python](examples/python) | Submit and poll; print result metadata / URL |
-| Node.js | [examples/nodejs](examples/nodejs) | Submit and poll; print result metadata / URL |
-| Shell | [examples/shell](examples/shell) | Submit and poll; print result metadata / URL |
-| Go | [examples/go](examples/go) | Submit; prints the task ID in its JSON response |
-| PHP | [examples/php](examples/php) | Submit; prints the task ID in its JSON response |
-| Java | [examples/java](examples/java) | Query one existing task ID |
-| C# | [examples/csharp](examples/csharp) | Query one existing task ID |
+| Python | [`examples/python`](examples/python) | `python3 client.py` |
+| Node.js | [`examples/nodejs`](examples/nodejs) | `node client.js` |
+| Go | [`examples/go`](examples/go) | `go run .` |
+| Java | [`examples/java`](examples/java) | `java Client.java` |
+| C# | [`examples/csharp`](examples/csharp) | `dotnet run` |
+| PHP | [`examples/php`](examples/php) | `php client.php` |
+| Shell / curl | [`examples/shell`](examples/shell) | `./client.sh` |
 
-Read the key from `TGVALIDATOR_API_KEY` on a trusted server. `API_BASE_URL` is available for a trusted development/mock endpoint; never send a production key to an untrusted override. Do not expose keys in browser code or commit them.
+`examples/numbers.txt` contains reserved example identifiers that only show the file format. Use your own authorized list.
 
-## Official resources
+## Frequently asked questions
 
-- Product: https://tgvalidator.com/products/tg_profile_batch
+### What does the minimum billable count mean?
+
+If a task has billable results, at least the product's minimum is charged. A task with no billable results is refunded in full.
+
+### Where is the price?
+
+See the [TG Validator pricing page](https://tgvalidator.com/pricing). This repository does not hard-code prices.
+
+## Official resources and responsible use
+
 - Documentation: https://tgvalidator.com/api-docs
 - Registration: https://tgvalidator.com/register?utm_source=github&utm_medium=referral&utm_campaign=tgvalidator_telegram-bulk-profile-api
 - Pricing: https://tgvalidator.com/pricing
-- OpenAPI: [openapi.yaml](openapi.yaml)
-- Sample code license: [MIT](LICENSE)
+- OpenAPI contract: [`openapi.yaml`](openapi.yaml) · Machine-readable facts: [`product.json`](product.json) · [`llms.txt`](llms.txt)
+- License: [MIT](LICENSE) for the sample code
 
-Process only identifiers you are authorized to use. Third-party trademarks do not imply affiliation or endorsement.
+Process only identifiers you are authorized to check and follow applicable privacy laws and platform terms. Telegram and related marks belong to their owners; no affiliation or endorsement is implied.
 
-*Last reviewed: 2026-10-30 · Maintained by TG Validator.*
+---
+
+*Last reviewed: 2026-11-30 · Maintained by TG Validator.*

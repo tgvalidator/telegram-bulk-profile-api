@@ -1,26 +1,22 @@
 {
-  "name": "Telegram bulk profile check",
+  "name": "Telegram Profile Check API",
   "brand": "TG Validator",
   "repository": "tgvalidator/telegram-bulk-profile-api",
-  "description": "Username, user ID, first and last name, gender, age band, ethnicity and avatar across a whole list, plus last-seen time, active days and the member flag.",
+  "description": "User ID, username, active days, avatar URL, and age, gender and skin tone estimated from the avatar — across a whole list.",
   "official_site": "https://tgvalidator.com",
-  "landing_page": "https://tgvalidator.com/products/tg_profile_batch",
   "canonical_docs": "https://tgvalidator.com/api-docs",
-  "base_url": "https://tgvalidator.com",
+  "base_url": "https://api.tgvalidator.com",
   "auth": {
     "type": "api_key",
-    "header": "X-API-Key"
+    "header": "X-API-Key",
+    "env": "TGVALIDATOR_API_KEY"
   },
-  "mode": "async-bulk",
-  "product": "tg_profile_batch",
-  "identifier_kind": "phone",
-  "requires_country": true,
   "endpoints": {
-    "submit": {
+    "bulk_submit": {
       "method": "POST",
       "path": "/api/v1/bulk-tasks"
     },
-    "status": {
+    "bulk_status": {
       "method": "GET",
       "path": "/api/v1/bulk-tasks/{id}"
     },
@@ -29,69 +25,33 @@
       "path": "/api/v1/balance"
     }
   },
-  "limits": {
-    "min_items": 1000,
-    "max_items": 500000,
-    "poll_interval_seconds": 30,
-    "file_formats": [
-      "txt",
-      "csv"
-    ]
-  },
-  "result_fields": [
+  "products": [
     {
-      "name": "identifier",
-      "example": "12345678900",
-      "description": "Submitted identifier, used to join the result to the input. Phone identifiers include their country code."
-    },
-    {
-      "name": "activated",
-      "example": "true",
-      "description": "The determined positive/negative signal for this product; interpret it in the product context."
-    },
-    {
-      "name": "uid",
-      "example": "1234567890",
-      "description": "Platform user ID when available."
-    },
-    {
-      "name": "username",
-      "example": "alex_kim",
-      "description": "Platform username when available."
-    },
-    {
-      "name": "activedays",
-      "example": "9",
-      "description": "Activity-day signal when available. Telegram privacy may coarsen it to 0, 7, 30 or 1000; it is not an exact login timestamp."
-    },
-    {
-      "name": "avatar_url",
-      "example": "https://cdn.example.com/avatar/example.jpg",
-      "description": "Public avatar URL when available; an empty value does not reveal a private image."
-    },
-    {
-      "name": "age",
-      "example": "31",
-      "description": "Age estimated from the avatar, not a verified personal fact."
-    },
-    {
-      "name": "gender",
-      "example": "male",
-      "description": "Gender presentation estimated from the avatar."
-    },
-    {
-      "name": "skin_color",
-      "example": "white",
-      "description": "Skin-tone estimate derived from the avatar."
+      "code": "tg_profile_batch",
+      "name": "Telegram Bulk Profile Check",
+      "mode": "bulk",
+      "input": "phone",
+      "landing_page": "https://tgvalidator.com/products/tg_profile_batch",
+      "fields": [
+        "identifier",
+        "registered",
+        "uid",
+        "username",
+        "activedays",
+        "avatar_url",
+        "age",
+        "gender",
+        "skin_color"
+      ],
+      "bulk": {
+        "min_items": 1,
+        "max_items": 500000,
+        "min_billable": 1000,
+        "country_required": true
+      }
     }
   ],
-  "statuses": [
-    "processing",
-    "success",
-    "failed"
-  ],
   "pricing_url": "https://tgvalidator.com/pricing",
-  "maintainer": "TG Validator",
   "license": "MIT",
-  "last_reviewed": "2026-10-30"
+  "last_reviewed": "2026-11-30"
 }
