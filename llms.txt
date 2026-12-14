@@ -8,7 +8,9 @@
 - [Registration](https://tgvalidator.com/register): create an account and an API key.
 
 ## Products
-- `tg_profile_batch` — Telegram Bulk Profile Check (phone number (E.164)): User ID, username, active days, avatar URL, and age, gender and skin tone estimated from the avatar — across a whole list. Product page: https://tgvalidator.com/products/tg_profile_batch Bulk task: 1–500,000 entries, minimum billable 1,000.
+- `tg_profile_batch` — Telegram Bulk Profile Check (phone number (E.164)): User ID, username, active days, avatar URL, and age, gender and skin tone estimated from the avatar — across a whole list. Product page: https://tgvalidator.com/products/tg_profile Bulk task: 1–500,000 entries, minimum billable 1,000.
+
+This file task takes phone numbers. It has a 1,000-entry billing minimum when results are billable. Avatar-derived estimates are uncertain and unsuitable for identity verification.
 
 ## Integration facts
 - Base URL: https://api.tgvalidator.com. Auth header: X-API-Key. Envelope: {code, msg, data}; code 0 is success.
@@ -16,4 +18,4 @@
 - GET /api/v1/balance returns data.balance_micros.
 - Read the API key from TGVALIDATOR_API_KEY; never expose it in browser code.
 
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-14.

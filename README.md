@@ -8,11 +8,13 @@ User ID, username, active days, avatar URL, and age, gender and skin tone estima
 - **Get an API key:** https://tgvalidator.com/register?utm_source=github&utm_medium=referral&utm_campaign=tgvalidator_telegram-bulk-profile-api
 - **Pricing:** https://tgvalidator.com/pricing
 
+This file task takes phone numbers. It has a 1,000-entry billing minimum when results are billable. Avatar-derived estimates are uncertain and unsuitable for identity verification.
+
 ## Products in this repository
 
 | Product | Code | How it runs | Input | Product page |
 |---|---|---|---|---|
-| Telegram Bulk Profile Check | `tg_profile_batch` | Bulk file task | phone number (E.164) | https://tgvalidator.com/products/tg_profile_batch |
+| Telegram Bulk Profile Check | `tg_profile_batch` | Bulk file task | phone number (E.164) | https://tgvalidator.com/products/tg_profile |
 
 ## Telegram Bulk Profile Check (`tg_profile_batch`)
 
@@ -94,12 +96,12 @@ curl "https://api.tgvalidator.com/api/v1/bulk-tasks/TASK_ID" \
 
 | Column | Example | Description |
 |---|---|---|
-| `identifier` | 12345678900 | The submitted number as plain digits with the country code, no plus sign or spaces (e.g. 12345678900). |
+| `identifier` | 13055550119 | The submitted number as plain digits with the country code, no plus sign or spaces (e.g. 13055550119). |
 | `registered` | true | Whether the number is registered on Telegram: true or false. When it is not true, every other column in that row is left empty. |
 | `uid` | 1234567890 | Telegram user ID. |
 | `username` | alex_kim | Username, empty when the account has none. |
 | `activedays` | 9 | Days since the account was last seen, as a whole number — smaller is more recent. When the account hides its exact last-seen time, Telegram only reveals a range, and the value is an approximation: 0 (recently), 7 (within a week), 30 (within a month) or 1000 (a long time ago). |
-| `avatar_url` | https://cdn.example.com/v/example.jpg | Avatar URL, empty when the account has no avatar. |
+| `avatar_url` | https://cdn.example.com/avatar.jpg | Avatar URL, empty when the account has no avatar. |
 | `age` | 31 | Age estimated from the avatar; empty when it cannot be estimated. |
 | `gender` | male | Gender estimated from the avatar: male or female; unknown when it cannot be recognised, empty when there is no avatar. |
 | `skin_color` | white | Skin tone estimated from the avatar, e.g. white, middle_eastern, east_asian; unknown when it cannot be recognised, empty when there is no avatar. |
@@ -164,4 +166,4 @@ Process only identifiers you are authorized to check and follow applicable priva
 
 ---
 
-*Last reviewed: 2026-11-30 · Maintained by TG Validator.*
+*Last reviewed: 2026-12-14 · Maintained by TG Validator.*
